@@ -123,8 +123,15 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
     val receivable = customers.sumOf { it.balance.coerceAtLeast(0) }
     val payable = customers.sumOf { (-it.balance).coerceAtLeast(0) }
     Scaffold(topBar = { AppHeader("BIMFAT STORE", trailing = { Text("↻", color = Color.White, fontSize = 25.sp) }) },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = onAdd, containerColor = Gold, contentColor = Color.Black,
-            text = { Text("＋  CATAT UTANG", fontWeight = FontWeight.Bold) }) }) { pad ->
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onAdd,
+                containerColor = Gold,
+                contentColor = Color.Black
+            ) {
+                Text("＋  CATAT UTANG", fontWeight = FontWeight.Bold)
+            }
+        }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).background(Color(0xFFF8F8FA))) {
             Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(4.dp)) {
                 Column {
