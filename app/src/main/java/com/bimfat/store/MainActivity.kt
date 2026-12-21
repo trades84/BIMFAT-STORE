@@ -230,17 +230,21 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
 @Composable
 private fun SummaryCell(label: String, value: String, color: Color,
                         symbol: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) {
-    Surface(modifier = modifier.height(150.dp), shape = RoundedCornerShape(25.dp), color = color, shadowElevation = 5.dp) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.18f), modifier = Modifier.size(58.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(symbol, null, tint = Color.White, modifier = Modifier.size(36.dp)) }
+    Surface(modifier = modifier.height(122.dp), shape = RoundedCornerShape(23.dp), color = color, shadowElevation = 4.dp) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.18f), modifier = Modifier.size(42.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(symbol, null, tint = Color.White, modifier = Modifier.size(27.dp))
+                }
             }
-            Spacer(Modifier.width(9.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(8.dp))
-                Text(value, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            }
+            Spacer(Modifier.height(6.dp))
+            Text(label, color = Color.White, fontSize = 10.sp, lineHeight = 12.sp,
+                fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2)
+            Spacer(Modifier.height(5.dp))
+            Text(value, color = Color.White, fontSize = 18.sp, lineHeight = 21.sp,
+                fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1,
+                softWrap = false)
         }
     }
 }
