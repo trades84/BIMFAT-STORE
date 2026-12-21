@@ -117,11 +117,15 @@ fun StoreScreen(vm: StoreViewModel) {
 
 @Composable
 private fun AppHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().background(Blue).height(64.dp).padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) Text("‹", color = Color.White, fontSize = 38.sp,
-            modifier = Modifier.clickable { onBack() }.padding(end = 18.dp))
-        Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().background(Blue).height(68.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) Text("‹", color = Color.White, fontSize = 38.sp, modifier = Modifier.clickable { onBack() }.padding(end = 12.dp))
+        Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF245575), modifier = Modifier.size(42.dp)) {
+            Box(contentAlignment = Alignment.Center) { Text("B", color = Gold, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold) }
+        }
+        Column(Modifier.weight(1f).padding(start = 11.dp), verticalArrangement = Arrangement.Center) {
+            Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            if (onBack == null) Text("CATAT • KELOLA • PANTAU", color = Color(0xFFB9D5E6), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
         trailing?.invoke()
     }
 }
@@ -148,8 +152,8 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
                         Modifier.fillMaxWidth().padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        SummaryCell("UTANG SAYA", rupiah.format(payable), Color(0xFF078F79), Modifier.weight(1f))
-                        SummaryCell("UTANG PELANGGAN", rupiah.format(receivable), Color(0xFFD92D3A), Modifier.weight(1f))
+                        SummaryCell("UTANG SAYA", rupiah.format(payable), Color(0xFF078F79), "▣", Modifier.weight(1f))
+                        SummaryCell("UTANG PELANGGAN", rupiah.format(receivable), Color(0xFFD92D3A), "♙", Modifier.weight(1f))
                     }
                     HorizontalDivider()
                     Text("▥   Lihat Laporan Utang     ›", Modifier.fillMaxWidth().clickable { }.padding(18.dp), fontSize = 17.sp)
@@ -194,7 +198,7 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
 }
 
 @Composable
-private fun SummaryCell(label: String, value: String, color: Color, modifier: Modifier) {
+private fun SummaryCell(label: String, value: String, color: Color, symbol: String, modifier: Modifier) {
     Surface(
         modifier = modifier.heightIn(min = 112.dp),
         shape = RoundedCornerShape(18.dp),
@@ -206,9 +210,13 @@ private fun SummaryCell(label: String, value: String, color: Color, modifier: Mo
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.19f), modifier = Modifier.size(38.dp)) {
+                Box(contentAlignment = Alignment.Center) { Text(symbol, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+            }
+            Spacer(Modifier.height(9.dp))
             Text(
                 label,
-                color = Color.White.copy(alpha = 0.92f),
+                color = Color.White.copy(alpha = 0.96f),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
