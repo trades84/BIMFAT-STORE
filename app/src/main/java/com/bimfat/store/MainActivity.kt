@@ -45,9 +45,9 @@ import java.util.Locale
 import java.util.UUID
 
 private val Blue = Color(0xFF173B57)
-private val Red = Color(0xFFC44747)
-private val Green = Color(0xFF238A75)
-private val Gold = Color(0xFFD6A84F)
+private val Red = Color(0xFFE53945)
+private val Green = Color(0xFF00A884)
+private val Gold = Color(0xFFFFB800)
 private val rupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID")).apply { maximumFractionDigits = 0 }
 
 class MainActivity : ComponentActivity() {
@@ -141,12 +141,15 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
                 Text("＋  CATAT UTANG", fontWeight = FontWeight.Bold)
             }
         }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).background(Color(0xFFF4F6F8))) {
+        Column(Modifier.fillMaxSize().padding(pad).background(Color(0xFFF7F9FC))) {
             Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(2.dp)) {
                 Column {
-                    Row(Modifier.fillMaxWidth()) {
-                        SummaryCell("Utang Saya", rupiah.format(payable), Green, Modifier.weight(1f))
-                        SummaryCell("Utang Pelanggan", rupiah.format(receivable), Red, Modifier.weight(1f))
+                    Row(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SummaryCell("UTANG SAYA", rupiah.format(payable), Color(0xFF078F79), Modifier.weight(1f))
+                        SummaryCell("UTANG PELANGGAN", rupiah.format(receivable), Color(0xFFD92D3A), Modifier.weight(1f))
                     }
                     HorizontalDivider()
                     Text("▥   Lihat Laporan Utang     ›", Modifier.fillMaxWidth().clickable { }.padding(18.dp), fontSize = 17.sp)
@@ -192,10 +195,33 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
 
 @Composable
 private fun SummaryCell(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontSize = 14.sp)
-        Spacer(Modifier.height(8.dp))
-        Text(value, color = color, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Surface(
+        modifier = modifier.heightIn(min = 112.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = color,
+        shadowElevation = 5.dp
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 17.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                label,
+                color = Color.White.copy(alpha = 0.92f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(11.dp))
+            Text(
+                value,
+                color = Color.White,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
