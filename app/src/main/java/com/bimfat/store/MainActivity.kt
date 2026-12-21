@@ -163,9 +163,18 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
                 OutlinedTextField(search, onSearch, Modifier.weight(1f), placeholder = { Text("Cari pelanggan") }, singleLine = true)
                 Text("  ↓ Urutkan", fontSize = 13.sp)
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("SEMUA", "JATUH TEMPO", "TERLAMBAT").forEach { item ->
-                    FilterChip(selected = filter == item, onClick = { onFilter(item) }, label = { Text(item) })
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf(Triple("SEMUA", "☷", Color(0xFF1769E0)), Triple("JATUH TEMPO", "▦", Color(0xFFF0A000)), Triple("TERLAMBAT", "!", Color(0xFFD92D3A))).forEach { (item, symbol, tone) ->
+                    val active = filter == item
+                    Surface(modifier = Modifier.weight(1f).height(46.dp).clickable { onFilter(item) },
+                        shape = RoundedCornerShape(12.dp), color = if (active) tone else tone.copy(alpha = 0.11f),
+                        shadowElevation = if (active) 4.dp else 0.dp) {
+                        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Text(symbol, color = if (active) Color.White else tone, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(item, modifier = Modifier.padding(start = 3.dp), color = if (active) Color.White else tone,
+                                fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                        }
+                    }
                 }
             }
             LazyColumn(Modifier.weight(1f)) {
