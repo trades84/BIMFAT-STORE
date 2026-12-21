@@ -10,5 +10,7 @@ data class TransactionEntity(
     val type: String,
     val amount: Long,
     val note: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val customerPhone: String = "",
+    val dueAt: Long = 0L
 )
