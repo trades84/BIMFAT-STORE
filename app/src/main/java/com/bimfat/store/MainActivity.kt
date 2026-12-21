@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,16 +119,20 @@ fun StoreScreen(vm: StoreViewModel) {
 
 @Composable
 private fun AppHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().background(Blue).height(68.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) Text("‹", color = Color.White, fontSize = 38.sp, modifier = Modifier.clickable { onBack() }.padding(end = 12.dp))
-        Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF245575), modifier = Modifier.size(42.dp)) {
-            Box(contentAlignment = Alignment.Center) { Text("B", color = Gold, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold) }
+    Row(Modifier.fillMaxWidth().background(Color(0xFF063B83)).height(82.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) Text("‹", color = Color.White, fontSize = 38.sp, modifier = Modifier.clickable { onBack() }.padding(end = 10.dp))
+        Surface(shape = CircleShape, color = Color(0xFFFFB800), modifier = Modifier.size(48.dp)) {
+            Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.ShoppingCart, null, tint = Color(0xFF073B80), modifier = Modifier.size(30.dp)) }
         }
-        Column(Modifier.weight(1f).padding(start = 11.dp), verticalArrangement = Arrangement.Center) {
-            Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-            if (onBack == null) Text("CATAT • KELOLA • PANTAU", color = Color(0xFFB9D5E6), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            if (onBack == null) Text("CATAT • KELOLA • PANTAU", color = Color(0xFFB9D8FF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
-        trailing?.invoke()
+        if (onBack == null) {
+            Icon(Icons.Filled.Notifications, null, tint = Color.White, modifier = Modifier.size(25.dp))
+            Spacer(Modifier.width(12.dp))
+            Icon(Icons.Filled.Settings, null, tint = Color.White, modifier = Modifier.size(25.dp))
+        } else trailing?.invoke()
     }
 }
 
