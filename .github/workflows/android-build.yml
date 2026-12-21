@@ -34,7 +34,11 @@ jobs:
             exit 1
           fi
           echo "Using $SDKMANAGER"
+          set +e
           yes | "$SDKMANAGER" --licenses
+          SDK_STATUS=${PIPESTATUS[1]}
+          set -e
+          if [ "$SDK_STATUS" -ne 0 ]; then exit "$SDK_STATUS"; fi
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Build debug APK
         run: gradle :app:assembleDebug
