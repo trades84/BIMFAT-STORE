@@ -37,10 +37,10 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private val Blue = Color(0xFF0795EE)
-private val Red = Color(0xFFE00000)
-private val Green = Color(0xFF27B99B)
-private val Gold = Color(0xFFFFB900)
+private val Blue = Color(0xFF173B57)
+private val Red = Color(0xFFC44747)
+private val Green = Color(0xFF238A75)
+private val Gold = Color(0xFFD6A84F)
 private val rupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID")).apply { maximumFractionDigits = 0 }
 
 class MainActivity : ComponentActivity() {
@@ -112,7 +112,7 @@ private fun AppHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Co
         verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) Text("‹", color = Color.White, fontSize = 38.sp,
             modifier = Modifier.clickable { onBack() }.padding(end = 18.dp))
-        Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
@@ -132,8 +132,8 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
                 Text("＋  CATAT UTANG", fontWeight = FontWeight.Bold)
             }
         }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).background(Color(0xFFF8F8FA))) {
-            Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(4.dp)) {
+        Column(Modifier.fillMaxSize().padding(pad).background(Color(0xFFF4F6F8))) {
+            Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(2.dp)) {
                 Column {
                     Row(Modifier.fillMaxWidth()) {
                         SummaryCell("Utang Saya", rupiah.format(payable), Green, Modifier.weight(1f))
@@ -163,8 +163,8 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
                 items(visible, key = { it.name }) { customer ->
                     Row(Modifier.fillMaxWidth().clickable { onSelect(customer.name) }.padding(horizontal = 22.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(54.dp).background(Color(0xFF69BDF0), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(customer.name.take(1).uppercase(), color = Color.White, fontSize = 24.sp)
+                        Box(Modifier.size(54.dp).background(Color(0xFFDCE8EF), CircleShape), contentAlignment = Alignment.Center) {
+                            Text(customer.name.take(1).uppercase(), color = Blue, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         }
                         Text(customer.name, Modifier.weight(1f).padding(start = 16.dp), fontSize = 18.sp)
                         Column(horizontalAlignment = Alignment.End) {
@@ -192,9 +192,9 @@ private fun SummaryCell(label: String, value: String, color: Color, modifier: Mo
 
 @Composable
 private fun CustomerDetailScreen(customer: CustomerSummary, onBack: () -> Unit, onAdd: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7F7FA))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFF4F6F8))) {
         AppHeader(customer.name, onBack, trailing = { Text(customer.phone, color = Color.White, fontSize = 12.sp) })
-        Card(Modifier.fillMaxWidth().padding(16.dp)) {
+        Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(2.dp)) {
             Column {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -209,7 +209,7 @@ private fun CustomerDetailScreen(customer: CustomerSummary, onBack: () -> Unit, 
                 Text("▦   Atur Tanggal Jatuh Tempo      ›", Modifier.clickable { }.padding(18.dp), fontWeight = FontWeight.SemiBold)
             }
         }
-        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(2.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf("Laporan", "Tagih Utang", "Ingatkan", "Ingatkan via").forEach {
                     Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
