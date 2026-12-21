@@ -3,6 +3,8 @@ package com.bimfat.store
 import android.os.Bundle
 import android.content.Intent
 import android.provider.ContactsContract
+import android.view.HapticFeedbackConstants
+import android.view.SoundEffectConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -266,6 +269,11 @@ private fun AddDebtScreen(
     var dueDays by remember { mutableStateOf("") }
     var showCustomerSuggestions by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val keypadView = LocalView.current
+    fun keyFeedback() {
+        keypadView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        keypadView.playSoundEffect(SoundEffectConstants.CLICK)
+    }
 
     val contactPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -381,15 +389,24 @@ private fun AddDebtScreen(
             listOf("C", "÷", "×", "⌫"),
             listOf("1", "2", "3", "−"),
             listOf("4", "5", "6", "+"),
-            listOf("7", "8", "9")
+            listOf("7", "8", "9", "")
         )
-        Column(Modifier.fillMaxWidth().background(Color.White)) {
-            keyRows.forEachIndexed { rowIndex, keys ->
-                Row(Modifier.fillMaxWidth().height(58.dp)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Color(0xFFF3F5F7))
+                .padding(horizontal = 7.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            keyRows.forEach { keys ->
+                Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     keys.forEach { key ->
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight()
-                                .clickable {
+                        if (key.isBlank()) {
+                            Spacer(Modifier.weight(1f).fillMaxHeight())
+                        } else {
+                            val isUtility = key in listOf("C", "⌫", "÷", "×", "−", "+")
+                            Surface(
+                                modifier = Modifier.weight(1f).fillMaxHeight().clickable {
+                                    keyFeedback()
                                     when (key) {
                                         "C" -> amount = ""
                                         "⌫" -> amount = amount.dropLast(1)
@@ -397,35 +414,54 @@ private fun AddDebtScreen(
                                         else -> Unit
                                     }
                                 },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(key, fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4B5563))
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isUtility) Color(0xFFE8EDF1) else Color.White,
+                                shadowElevation = 1.dp
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(key, fontSize = if (key == "⌫") 24.sp else 22.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (key == "C" || key == "⌫") Blue else Color(0xFF46515B))
+                                }
+                            }
                         }
                     }
                 }
-                HorizontalDivider(color = Color(0xFFE5E7EB))
             }
-            Row(Modifier.fillMaxWidth().height(58.dp)) {
+            Row(Modifier.fillMaxWidth().height(58.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf("0", "000", ",").forEach { key ->
-                    Box(Modifier.weight(1f).fillMaxHeight().clickable {
-                        when (key) {
-                            "0" -> appendDigit("0")
-                            "000" -> appendDigit("000")
-                            "," -> Unit
+                    Surface(
+                        modifier = Modifier.weight(1f).fillMaxHeight().clickable {
+                            keyFeedback()
+                            when (key) {
+                                "0" -> appendDigit("0")
+                                "000" -> appendDigit("000")
+                                "," -> Unit
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(key, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF46515B))
                         }
-                    }, contentAlignment = Alignment.Center) {
-                        Text(key, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4B5563))
                     }
                 }
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().background(Gold).clickable {
+                Surface(
+                    modifier = Modifier.weight(1f).fillMaxHeight().clickable {
+                        keyFeedback()
                         val days = dueDays.toLongOrNull() ?: 0L
                         val due = if (days > 0) System.currentTimeMillis() + days * 86_400_000L else 0L
                         onSave(customer, phone, type, amount.toLongOrNull() ?: 0L, note, due)
                     },
-                    contentAlignment = Alignment.Center
+                    shape = RoundedCornerShape(12.dp),
+                    color = Gold,
+                    shadowElevation = 3.dp
                 ) {
-                    Text("SIMPAN", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17212B))
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("SIMPAN", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF17212B))
+                    }
                 }
             }
         }
