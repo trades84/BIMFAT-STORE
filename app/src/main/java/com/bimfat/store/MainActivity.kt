@@ -1,8 +1,12 @@
 package com.bimfat.store
 
 import android.os.Bundle
+import android.content.Intent
+import android.provider.ContactsContract
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -85,11 +89,12 @@ fun StoreScreen(vm: StoreViewModel) {
     var selected by remember { mutableStateOf<String?>(null) }
     var addMode by remember { mutableStateOf(false) }
     var initialCustomer by remember { mutableStateOf("") }
+    var initialType by remember { mutableStateOf("GIVEN") }
     var search by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("SEMUA") }
 
     when {
-        addMode -> AddDebtScreen(customers.map { it.name }, initialCustomer, onBack = { addMode = false },
+        addMode -> AddDebtScreen(customers.map { it.name }, initialCustomer, initialType, onBack = { addMode = false },
             onSave = { name, phone, type, amount, note, due ->
                 vm.add(name, phone, type, amount, note, due); addMode = false; initialCustomer = ""
             })
@@ -98,11 +103,12 @@ fun StoreScreen(vm: StoreViewModel) {
             if (customer == null) selected = null
             else CustomerDetailScreen(customer, onBack = { selected = null }, onAdd = { type ->
                 initialCustomer = customer.name
+                initialType = type
                 addMode = true
             })
         }
         else -> HomeScreen(customers, search, { search = it }, filter, { filter = it },
-            onSelect = { selected = it }, onAdd = { initialCustomer = ""; addMode = true })
+            onSelect = { selected = it }, onAdd = { initialCustomer = ""; initialType = "GIVEN"; addMode = true })
     }
 }
 
@@ -245,61 +251,182 @@ private fun CustomerDetailScreen(customer: CustomerSummary, onBack: () -> Unit, 
 }
 
 @Composable
-private fun AddDebtScreen(customerNames: List<String>, initialCustomer: String, onBack: () -> Unit,
-                          onSave: (String, String, String, Long, String, Long) -> Unit) {
-    var type by remember { mutableStateOf("GIVEN") }
+private fun AddDebtScreen(
+    customerNames: List<String>,
+    initialCustomer: String,
+    initialType: String,
+    onBack: () -> Unit,
+    onSave: (String, String, String, Long, String, Long) -> Unit
+) {
+    var type by remember { mutableStateOf(initialType) }
     var customer by remember { mutableStateOf(initialCustomer) }
     var phone by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var dueDays by remember { mutableStateOf("0") }
+    var dueDays by remember { mutableStateOf("") }
+    var showCustomerSuggestions by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    val contactPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) {
+            val projection = arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            )
+            context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    customer = cursor.getString(0).orEmpty()
+                    phone = cursor.getString(1).orEmpty()
+                }
+            }
+        }
+    }
+
+    val formattedAmount = remember(amount) {
+        amount.toLongOrNull()?.let { NumberFormat.getNumberInstance(Locale("id", "ID")).format(it) } ?: "0"
+    }
+    fun appendDigit(value: String) {
+        amount = (amount + value).trimStart('0').take(15)
+        if (amount.isEmpty()) amount = ""
+    }
+
     Column(Modifier.fillMaxSize().background(Color.White)) {
         AppHeader("Catat Utang", onBack)
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { type = "GIVEN" }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (type == "GIVEN") Red else Color.LightGray)) { Text("◉  Berikan") }
-            Button(onClick = { type = "RECEIVED" }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (type == "RECEIVED") Green else Color.LightGray)) { Text("◯  Terima") }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Button(
+                onClick = { type = "GIVEN" },
+                modifier = Modifier.weight(1f).height(54.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = if (type == "GIVEN") Red else Color(0xFFE5E7EB),
+                    contentColor = if (type == "GIVEN") Color.White else Color.DarkGray)
+            ) { Text("◉  Berikan", fontWeight = FontWeight.Bold) }
+            Button(
+                onClick = { type = "RECEIVED" },
+                modifier = Modifier.weight(1f).height(54.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = if (type == "RECEIVED") Green else Color(0xFFE5E7EB),
+                    contentColor = if (type == "RECEIVED") Color.White else Color.DarkGray)
+            ) { Text("◯  Terima", fontWeight = FontWeight.Bold) }
         }
-        Text(if (type == "GIVEN") "Memberikan ke" else "Menerima dari", Modifier.padding(horizontal = 18.dp))
-        OutlinedTextField(customer, { customer = it }, Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-            placeholder = { Text("Nama Pelanggan") }, singleLine = true)
-        OutlinedTextField(phone, { phone = it }, Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
-            placeholder = { Text("Nomor HP (opsional)") }, singleLine = true)
-        Row(Modifier.fillMaxWidth().background(Color(0xFFF0F8FF)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (type == "GIVEN") "Memberikan sejumlah" else "Menerima sejumlah", Modifier.weight(1f))
-            Text("Rp " + (amount.ifBlank { "0" }), color = Red, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+
+        Text(if (type == "GIVEN") "Memberikan ke" else "Menerima dari",
+            Modifier.padding(start = 18.dp, bottom = 6.dp), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(56.dp)
+                .background(Color.White, RoundedCornerShape(10.dp))
+                .clickable {
+                    contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("♙", Modifier.padding(start = 14.dp), color = Color.Gray, fontSize = 23.sp)
+            Text(if (customer.isBlank()) "Pilih nama dari kontak HP" else customer,
+                Modifier.weight(1f).padding(horizontal = 12.dp),
+                color = if (customer.isBlank()) Color.Gray else Color.DarkGray, fontSize = 16.sp)
+            Text("PILIH", Modifier.padding(horizontal = 14.dp), color = Blue, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
-        OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
-            placeholder = { Text("Catatan (opsional)") })
-        OutlinedTextField(dueDays, { dueDays = it.filter(Char::isDigit).take(3) },
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp), placeholder = { Text("Jatuh tempo dalam hari (0 = tanpa tanggal)") }, singleLine = true)
+        OutlinedTextField(
+            value = customer,
+            onValueChange = { customer = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp),
+            placeholder = { Text("Atau ketik nama pelanggan") },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp)
+        )
+        OutlinedTextField(
+            value = phone,
+            onValueChange = { phone = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+            placeholder = { Text("Nomor HP (opsional)") },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp)
+        )
+
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp).background(Color(0xFFEFF7FC)).padding(horizontal = 18.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(if (type == "GIVEN") "Memberikan sejumlah" else "Menerima sejumlah",
+                Modifier.weight(1f), fontSize = 16.sp)
+            Text("Rp $formattedAmount", color = Red, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        }
+
+        OutlinedTextField(
+            value = note,
+            onValueChange = { note = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+            placeholder = { Text("Catatan (opsional)") },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp)
+        )
+        OutlinedTextField(
+            value = dueDays,
+            onValueChange = { dueDays = it.filter(Char::isDigit).take(3) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+            placeholder = { Text("Jatuh tempo dalam hari (opsional)") },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp)
+        )
+
         Spacer(Modifier.weight(1f))
-        val keys = listOf("C", "÷", "×", "⌫", "1", "2", "3", "-", "4", "5", "6", "+", "7", "8", "9", "SIMPAN", "0", "000", ",")
-        Column(Modifier.fillMaxWidth()) {
-            keys.chunked(4).forEachIndexed { rowIndex, line ->
-                Row(Modifier.fillMaxWidth()) {
-                    line.forEachIndexed { col, key ->
-                        val isSave = key == "SIMPAN"
-                        Box(Modifier.weight(if (isSave) 1f else 1f).height(if (isSave) 104.dp else 54.dp)
-                            .background(if (isSave) Gold else Color.White).clickable {
-                                when (key) {
-                                    "C" -> amount = ""
-                                    "⌫" -> amount = amount.dropLast(1)
-                                    "SIMPAN" -> {
-                                        val days = dueDays.toLongOrNull() ?: 0L
-                                        val due = if (days > 0) System.currentTimeMillis() + days * 86_400_000L else 0L
-                                        onSave(customer, phone, type, amount.toLongOrNull() ?: 0L, note,
-                                            due)
+
+        val keyRows = listOf(
+            listOf("C", "÷", "×", "⌫"),
+            listOf("1", "2", "3", "−"),
+            listOf("4", "5", "6", "+"),
+            listOf("7", "8", "9")
+        )
+        Column(Modifier.fillMaxWidth().background(Color.White)) {
+            keyRows.forEachIndexed { rowIndex, keys ->
+                Row(Modifier.fillMaxWidth().height(58.dp)) {
+                    keys.forEach { key ->
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .clickable {
+                                    when (key) {
+                                        "C" -> amount = ""
+                                        "⌫" -> amount = amount.dropLast(1)
+                                        in listOf("0","1","2","3","4","5","6","7","8","9") -> appendDigit(key)
+                                        else -> Unit
                                     }
-                                    in listOf("0","1","2","3","4","5","6","7","8","9","000") -> amount = (amount + key).take(15)
-                                    else -> Unit
-                                }
-                            }, contentAlignment = Alignment.Center) {
-                            Text(key, fontSize = if (isSave) 18.sp else 21.sp, fontWeight = FontWeight.Bold,
-                                color = if (isSave) Color.Black else Color.DarkGray)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(key, fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4B5563))
                         }
                     }
                 }
-                HorizontalDivider(color = Color(0xFFEAEAEA))
+                HorizontalDivider(color = Color(0xFFE5E7EB))
+            }
+            Row(Modifier.fillMaxWidth().height(58.dp)) {
+                listOf("0", "000", ",").forEach { key ->
+                    Box(Modifier.weight(1f).fillMaxHeight().clickable {
+                        when (key) {
+                            "0" -> appendDigit("0")
+                            "000" -> appendDigit("000")
+                            "," -> Unit
+                        }
+                    }, contentAlignment = Alignment.Center) {
+                        Text(key, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4B5563))
+                    }
+                }
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().background(Gold).clickable {
+                        val days = dueDays.toLongOrNull() ?: 0L
+                        val due = if (days > 0) System.currentTimeMillis() + days * 86_400_000L else 0L
+                        onSave(customer, phone, type, amount.toLongOrNull() ?: 0L, note, due)
+                    },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("SIMPAN", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17212B))
+                }
             }
         }
     }
