@@ -29,34 +29,56 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager -print -quit 2>/dev/null)"
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager not found under $SDK_ROOT"
-            echo "ANDROID_HOME=$ANDROID_HOME"
-            echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
             exit 1
           fi
-          echo "Using $SDKMANAGER"
           set +e
           yes | "$SDKMANAGER" --licenses
           SDK_STATUS=${PIPESTATUS[1]}
           set -e
           if [ "$SDK_STATUS" -ne 0 ]; then exit "$SDK_STATUS"; fi
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Build debug APK
+      - name: Prepare permanent signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing ANDROID_KEYSTORE_BASE64 GitHub Secret" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "Missing ANDROID_KEYSTORE_PASSWORD GitHub Secret" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing ANDROID_KEY_ALIAS GitHub Secret" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing ANDROID_KEY_PASSWORD GitHub Secret" && exit 1)
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bimfat-store-release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/bimfat-store-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        if: github.event_name != 'pull_request'
+        run: gradle :app:assembleRelease
+      - name: Build debug APK for pull requests
+        if: github.event_name == 'pull_request'
         run: gradle :app:assembleDebug
-      - name: Add version to APK filename
+      - name: Name APK artifact
         id: apk
         shell: bash
         run: |
           VERSION_NAME=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)
-          if [ -z "$VERSION_NAME" ]; then
-            echo "Could not read versionName from app/build.gradle.kts"
-            exit 1
+          if [ -z "$VERSION_NAME" ]; then exit 1; fi
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            SOURCE="app/build/outputs/apk/debug/app-debug.apk"
+            SUFFIX="debug"
+          else
+            SOURCE="app/build/outputs/apk/release/app-release.apk"
+            SUFFIX="release"
           fi
-          APK_NAME="BIMFAT-STORE-v${VERSION_NAME}-debug.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/$APK_NAME"
+          APK_NAME="BIMFAT-STORE-v${VERSION_NAME}-${SUFFIX}.apk"
+          cp "$SOURCE" "$APK_NAME"
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BIMFAT-STORE-v${{ steps.apk.outputs.version }}-debug
-          path: app/build/outputs/apk/debug/${{ steps.apk.outputs.apk }}
+          name: BIMFAT-STORE-v${{ steps.apk.outputs.version }}-${{ github.event_name == 'pull_request' && 'debug' || 'release' }}
+          path: ${{ steps.apk.outputs.apk }}
