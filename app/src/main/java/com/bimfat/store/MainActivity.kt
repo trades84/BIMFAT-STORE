@@ -141,49 +141,61 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
                        filter: String, onFilter: (String) -> Unit, onSelect: (String) -> Unit, onAdd: () -> Unit) {
     val receivable = customers.sumOf { it.balance.coerceAtLeast(0) }
     val payable = customers.sumOf { (-it.balance).coerceAtLeast(0) }
-    Scaffold(topBar = { AppHeader("BIMFAT STORE", trailing = { Text("↻", color = Color.White, fontSize = 25.sp) }) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAdd,
-                containerColor = Gold,
-                contentColor = Color.Black
-            ) {
-                Text("＋  CATAT UTANG", fontWeight = FontWeight.Bold)
-            }
-        }) { pad ->
+    Scaffold(topBar = { AppHeader("BIMFAT STORE") }, floatingActionButton = {
+        ExtendedFloatingActionButton(onClick = onAdd, containerColor = Color(0xFF064DEB), contentColor = Color.White,
+            shape = RoundedCornerShape(20.dp), elevation = FloatingActionButtonDefaults.elevation(8.dp)) {
+            Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text("CATAT UTANG", fontWeight = FontWeight.ExtraBold)
+        }
+    }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).background(Color(0xFFF7F9FC))) {
-            Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(2.dp)) {
-                Column {
-                    Row(
-                        Modifier.fillMaxWidth().padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SummaryCell("UTANG SAYA", rupiah.format(payable), Color(0xFF078F79), "▣", Modifier.weight(1f))
-                        SummaryCell("UTANG PELANGGAN", rupiah.format(receivable), Color(0xFFD92D3A), "♙", Modifier.weight(1f))
+            Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(3.dp)) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SummaryCell("UTANG SAYA", rupiah.format(payable), Color(0xFF00A94F), Icons.Filled.AccountBalanceWallet, Modifier.weight(1f))
+                        SummaryCell("UTANG PELANGGAN", rupiah.format(receivable), Color(0xFFE50920), Icons.Filled.Groups, Modifier.weight(1f))
                     }
-                    HorizontalDivider()
-                    Text("▥   Lihat Laporan Utang     ›", Modifier.fillMaxWidth().clickable { }.padding(18.dp), fontSize = 17.sp)
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(search, onSearch, Modifier.weight(1f), placeholder = { Text("Cari pelanggan") }, singleLine = true)
-                Text("  ↓ Urutkan", fontSize = 13.sp)
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf(Triple("SEMUA", "☷", Color(0xFF1769E0)), Triple("JATUH TEMPO", "▦", Color(0xFFF0A000)), Triple("TERLAMBAT", "!", Color(0xFFD92D3A))).forEach { (item, symbol, tone) ->
-                    val active = filter == item
-                    Surface(modifier = Modifier.weight(1f).height(46.dp).clickable { onFilter(item) },
-                        shape = RoundedCornerShape(12.dp), color = if (active) tone else tone.copy(alpha = 0.11f),
-                        shadowElevation = if (active) 4.dp else 0.dp) {
-                        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                            Text(symbol, color = if (active) Color.White else tone, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(item, modifier = Modifier.padding(start = 3.dp), color = if (active) Color.White else tone,
-                                fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(10.dp))
+                    Surface(Modifier.fillMaxWidth().height(54.dp).clickable { }, shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFF2F7FF), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB9D2F4))) {
+                        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.BarChart, null, tint = Color(0xFF0754B8), modifier = Modifier.size(27.dp))
+                            Text("Lihat Laporan Utang", Modifier.weight(1f).padding(start = 12.dp), color = Color(0xFF082E70), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Filled.ChevronRight, null, tint = Color(0xFF082E70))
                         }
                     }
                 }
             }
-            LazyColumn(Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(value = search, onValueChange = onSearch, modifier = Modifier.weight(1f),
+                    placeholder = { Text("Cari pelanggan") }, leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    singleLine = true, shape = RoundedCornerShape(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFEAF2FF), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD0E0F5))) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.SwapVert, null, tint = Color(0xFF073B80))
+                        Text("Urutkan", color = Color(0xFF073B80), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf(Triple("SEMUA", Icons.Filled.FormatListBulleted, Color(0xFF0759E8)),
+                    Triple("JATUH TEMPO", Icons.Filled.CalendarMonth, Color(0xFFE99A00)),
+                    Triple("TERLAMBAT", Icons.Filled.ErrorOutline, Color(0xFFD92332))).forEach { (item, icon, tone) ->
+                    val active = filter == item
+                    Surface(Modifier.weight(1f).height(54.dp).clickable { onFilter(item) }, shape = RoundedCornerShape(16.dp),
+                        color = if (active) tone else tone.copy(alpha = 0.10f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, tone.copy(alpha = if (active) 0f else 0.28f)),
+                        shadowElevation = if (active) 5.dp else 0.dp) {
+                        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(icon, null, tint = if (active) Color.White else tone, modifier = Modifier.size(20.dp))
+                            Text(item, modifier = Modifier.padding(start = 5.dp), color = if (active) Color.White else tone,
+                                fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+            LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)) {
                 val visible = customers.filter { it.name.contains(search, true) }.filter {
                     when (filter) {
                         "JATUH TEMPO" -> it.rows.any { tx -> tx.dueAt > 0 && tx.dueAt <= System.currentTimeMillis() + 86_400_000L } && it.balance > 0
@@ -192,20 +204,23 @@ private fun HomeScreen(customers: List<CustomerSummary>, search: String, onSearc
                     }
                 }
                 items(visible, key = { it.name }) { customer ->
-                    Row(Modifier.fillMaxWidth().clickable { onSelect(customer.name) }.padding(horizontal = 22.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(54.dp).background(Color(0xFFDCE8EF), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(customer.name.take(1).uppercase(), color = Blue, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Text(customer.name, Modifier.weight(1f).padding(start = 16.dp), fontSize = 18.sp)
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(rupiah.format(kotlin.math.abs(customer.balance)), color = if (customer.balance > 0) Red else Green,
-                                fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text(when { customer.balance > 0 -> "Utang Pelanggan"; customer.balance < 0 -> "Utang Saya"; else -> "Lunas" },
-                                color = Color.Gray, fontSize = 12.sp)
+                    Surface(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onSelect(customer.name) },
+                        shape = RoundedCornerShape(18.dp), color = Color.White,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE9EDF3)), shadowElevation = 1.dp) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val palette = listOf(Color(0xFF1685E8), Color(0xFF7B35D5), Color(0xFF0C9B80), Color(0xFFE08A18))
+                            val avatar = palette[kotlin.math.abs(customer.name.hashCode() % palette.size)]
+                            Box(Modifier.size(52.dp).background(avatar, CircleShape), contentAlignment = Alignment.Center) {
+                                Text(customer.name.take(1).uppercase(), color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Text(customer.name, Modifier.weight(1f).padding(start = 14.dp), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(rupiah.format(kotlin.math.abs(customer.balance)), color = if (customer.balance > 0) Color(0xFFD51E2B) else Color(0xFF078F79), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                                Text(when { customer.balance > 0 -> "Utang Pelanggan"; customer.balance < 0 -> "Utang Saya"; else -> "Lunas" }, color = Color(0xFF6C737D), fontSize = 11.sp)
+                            }
+                            Icon(Icons.Filled.ChevronRight, null, tint = Color(0xFF7B8490), modifier = Modifier.padding(start = 6.dp))
                         }
                     }
-                    HorizontalDivider(color = Color(0xFFE7E7E7))
                 }
             }
         }
