@@ -7,6 +7,7 @@ import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
@@ -97,6 +98,13 @@ fun StoreScreen(vm: StoreViewModel) {
     var initialType by remember { mutableStateOf("GIVEN") }
     var search by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("SEMUA") }
+
+    BackHandler(enabled = addMode || selected != null) {
+        when {
+            addMode -> addMode = false
+            selected != null -> selected = null
+        }
+    }
 
     when {
         addMode -> AddDebtScreen(customers.map { it.name }, initialCustomer, initialType, onBack = { addMode = false },
