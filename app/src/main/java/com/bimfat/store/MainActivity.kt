@@ -251,54 +251,148 @@ private fun SummaryCell(label: String, value: String, color: Color,
 
 @Composable
 private fun CustomerDetailScreen(customer: CustomerSummary, onBack: () -> Unit, onAdd: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().background(Color(0xFFF4F6F8))) {
-        AppHeader(customer.name, onBack, trailing = { Text(customer.phone, color = Color.White, fontSize = 12.sp) })
-        Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(2.dp)) {
-            Column {
-                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Total Utang ${customer.name}")
-                        Text(rupiah.format(customer.balance.coerceAtLeast(0)), color = Red, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val totalDebt = customer.balance.coerceAtLeast(0)
+    val phoneDigits = customer.phone.filter { it.isDigit() }
+    Column(Modifier.fillMaxSize().background(Color(0xFFF0F5FF))) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF073B83)).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, null, tint = Color.White) }
+            Surface(shape = CircleShape, color = Gold, modifier = Modifier.size(48.dp)) {
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.ShoppingCart, null, tint = Color(0xFF073B83), modifier = Modifier.size(29.dp)) }
+            }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(customer.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(customer.phone.ifBlank { "Nomor telepon belum tersedia" }, color = Color(0xFFDCEBFF), fontSize = 12.sp, maxLines = 1)
+            }
+            IconButton(onClick = {
+                if (customer.phone.isNotBlank()) context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:${customer.phone}")))
+            }) { Icon(Icons.Filled.Call, null, tint = Color.White) }
+            IconButton(onClick = {
+                if (phoneDigits.isNotBlank()) {
+                    val number = if (phoneDigits.startsWith("0")) "62" + phoneDigits.drop(1) else phoneDigits
+                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/$number")))
+                }
+            }) { Icon(Icons.Filled.Chat, null, tint = Color(0xFF35D46A)) }
+            IconButton(onClick = { }) { Icon(Icons.Filled.MoreVert, null, tint = Color.White) }
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp).padding(top = 12.dp)) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(4.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        val avatarColors = listOf(Color(0xFF1685E8), Color(0xFF7B35D5), Color(0xFF0C9B80), Color(0xFFE08A18))
+                        val avatar = avatarColors[kotlin.math.abs(customer.name.hashCode() % avatarColors.size)]
+                        Box(Modifier.size(64.dp).background(avatar, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(customer.name.take(1).uppercase(), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(customer.name, color = Color(0xFF111827), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(customer.phone.ifBlank { "Pelanggan BIMFAT STORE" }, color = Color(0xFF64748B), fontSize = 12.sp)
+                        }
+                        Surface(shape = RoundedCornerShape(20.dp), color = Color(0xFFE7F0FF)) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Groups, null, tint = Color(0xFF0754B8), modifier = Modifier.size(18.dp))
+                                Text(" Pelanggan", color = Color(0xFF0754B8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
-                    Button(onClick = { onAdd("RECEIVED") }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                        Text("Lunaskan")
+                    Spacer(Modifier.height(14.dp))
+                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                        color = Color(0xFFE50920), shadowElevation = 3.dp) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.18f), modifier = Modifier.size(56.dp)) {
+                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Payments, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text("Total Utang ${customer.name}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(rupiah.format(totalDebt), color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            }
+                            Button(onClick = { onAdd("RECEIVED") },
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF18212B)),
+                                shape = RoundedCornerShape(24.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 10.dp)) {
+                                Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("Lunaskan", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Surface(Modifier.fillMaxWidth().clickable { }, shape = RoundedCornerShape(16.dp), color = Color(0xFFE5F0FF)) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.CalendarMonth, null, tint = Color(0xFF0860D7), modifier = Modifier.size(25.dp))
+                            Text("Atur Tanggal Jatuh Tempo", Modifier.weight(1f).padding(start = 10.dp),
+                                color = Color(0xFF102D70), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Filled.ChevronRight, null, tint = Color(0xFF102D70))
+                        }
                     }
                 }
-                HorizontalDivider()
-                Text("▦   Atur Tanggal Jatuh Tempo      ›", Modifier.clickable { }.padding(18.dp), fontWeight = FontWeight.SemiBold)
             }
-        }
-        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(2.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                listOf("Laporan", "Tagih Utang", "Ingatkan", "Ingatkan via").forEach {
-                    Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(when(it) { "Laporan" -> "⇩"; "Tagih Utang" -> "Rp"; "Ingatkan" -> "◉"; else -> "➦" }, fontSize = 22.sp)
-                        Text(it, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val shortcuts = listOf(
+                    Triple("Laporan", Icons.Filled.BarChart, Color(0xFFE8F1FF)),
+                    Triple("Tagih Utang", Icons.Filled.LocalAtm, Color(0xFFF0E9FF)),
+                    Triple("Ingatkan", Icons.Filled.NotificationsActive, Color(0xFFFFF3DA)),
+                    Triple("Ingatkan via", Icons.Filled.Send, Color(0xFFE1F7EE))
+                )
+                shortcuts.forEach { (label, icon, bg) ->
+                    Surface(Modifier.weight(1f).height(82.dp), shape = RoundedCornerShape(16.dp), color = bg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE0E7F0))) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Icon(icon, null, tint = when(label) {
+                                "Laporan" -> Color(0xFF0873E8); "Tagih Utang" -> Color(0xFF8039D8)
+                                "Ingatkan" -> Color(0xFFE99A00); else -> Color(0xFF00A96B)
+                            }, modifier = Modifier.size(27.dp))
+                            Spacer(Modifier.height(5.dp))
+                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF172554), textAlign = TextAlign.Center, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().background(Color(0xFFDCEAFF), RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)).padding(horizontal = 12.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.CalendarMonth, null, tint = Color(0xFF174A91), modifier = Modifier.size(19.dp))
+                Text("Tanggal", Modifier.weight(1f).padding(start = 7.dp), color = Color(0xFF174A91), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Icon(Icons.Filled.ArrowDownward, null, tint = Color(0xFF0AAB60), modifier = Modifier.size(16.dp))
+                Text(" Terima", Modifier.weight(1f), color = Color(0xFF0A9B57), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Icon(Icons.Filled.ArrowUpward, null, tint = Color(0xFFE51D32), modifier = Modifier.size(16.dp))
+                Text(" Berikan", color = Color(0xFFE51D32), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 8.dp)) {
+                items(customer.rows, key = { it.id }) { tx ->
+                    Surface(Modifier.fillMaxWidth().padding(top = 6.dp), shape = RoundedCornerShape(14.dp),
+                        color = Color.White, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE0E7F0)),
+                        shadowElevation = 1.dp) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.CalendarMonth, null, tint = Color(0xFF31558A), modifier = Modifier.size(20.dp))
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text(SimpleDateFormat("dd MMM yyyy", Locale("id", "ID")).format(Date(tx.createdAt)),
+                                    color = Color(0xFF303746), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text(if (tx.type == "RECEIVED") "Pembayaran diterima" else "Utang diberikan", color = Color(0xFF7A8494), fontSize = 11.sp)
+                            }
+                            Text(if (tx.type == "RECEIVED") rupiah.format(tx.amount) else "-",
+                                Modifier.weight(0.7f), textAlign = TextAlign.Center, color = Color(0xFF0A9B57), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(if (tx.type == "GIVEN") rupiah.format(tx.amount) else "-",
+                                Modifier.weight(0.8f), textAlign = TextAlign.End, color = Color(0xFFE51D32), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        }
                     }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 18.dp).background(Color(0xFFEFF2FA)).padding(12.dp)) {
-            Text("Tanggal", Modifier.weight(1f), color = Color.DarkGray)
-            Text("Terima", Modifier.weight(1f), textAlign = TextAlign.Center, color = Green)
-            Text("Berikan", Modifier.weight(1f), textAlign = TextAlign.End, color = Red)
-        }
-        LazyColumn(Modifier.weight(1f)) {
-            items(customer.rows, key = { it.id }) { tx ->
-                Row(Modifier.fillMaxWidth().background(Color.White).padding(vertical = 22.dp, horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(SimpleDateFormat("dd MMM yyyy", Locale("id", "ID")).format(Date(tx.createdAt)), Modifier.weight(1f), color = Color.Gray)
-                    Text(if (tx.type == "RECEIVED") rupiah.format(tx.amount) else "-", Modifier.weight(1f),
-                        textAlign = TextAlign.Center, color = Green, fontWeight = FontWeight.Bold)
-                    Text(if (tx.type == "GIVEN") rupiah.format(tx.amount) else "-", Modifier.weight(1f),
-                        textAlign = TextAlign.End, color = Red, fontWeight = FontWeight.Bold)
-                }
-                HorizontalDivider()
+        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { onAdd("GIVEN") }, Modifier.weight(1f).height(58.dp),
+                shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE91D36)),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp)) {
+                Icon(Icons.Filled.ArrowCircleUp, null); Spacer(Modifier.width(7.dp)); Text("Berikan", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
             }
-        }
-        Row(Modifier.fillMaxWidth().background(Color.White).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { onAdd("GIVEN") }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Red)) { Text("Berikan") }
-            Button(onClick = { onAdd("RECEIVED") }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text("Terima") }
+            Button(onClick = { onAdd("RECEIVED") }, Modifier.weight(1f).height(58.dp),
+                shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00B968)),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp)) {
+                Icon(Icons.Filled.ArrowCircleDown, null); Spacer(Modifier.width(7.dp)); Text("Terima", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+            }
         }
     }
 }
